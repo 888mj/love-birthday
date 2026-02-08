@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>It's Her Birthday ❤️</title>
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            background: black;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="cv"></canvas>
+
+<script>
+const canvas = document.getElementById("cv");
+const ctx = canvas.getContext("2d");
+
+function resize() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener("resize", resize);
+
+let stage = 0;
+let heartY = canvas.height / 2;
+let trunkGrow = 0;
+let branches = [];
+let leafHearts = [];
+let frame = 0;
+let textIndex = 0;
+
+// نجوم
+let stars = [];
+for (let i = 0; i < 150; i++) {
+    stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        size: Math.random() * 2,
+        alpha: Math.random(),
+        delta: Math.random() * 0.02 + 0.01
+    });
+}
+
+// إضافة كلمة Baby للجملة الأولى
+const text = [
+    "Hey you Baby ❤️",
+    "Happy Birthday 🎂",
+    "May God bless you ✨",
+    "And give u many happiness 💖",
+    "",
+    " دوكتور ريمان 💜",
+    "كل عام وإنتِ بخير يا حبي ",
+    "بتمنالك أيام أحن",
+    "وقلب أهدى و مستقبل ناجح ",
+    "وضلّك تضحكي هيك دايماً يا تؤبريني "
+];
+
+// مصفوفة لتخزين الأغصان وتأثير نموها
+let treePaths = [];
+
+canvas.addEventListener("click", () => {
+    if (stage === 0) stage = 1;
+});
+
+function drawHeart(x, y, s, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.bezierCurveTo(x - s, y - s, x - 2 * s, y + s / 2, x, y + 2 * s);
+    ctx.bezierCurveTo(x + 2 * s, y + s / 2, x + s, y - s, x, y);
+    ctx.fill();
+}
+
+// دالة لإنشاء هيكل الشجرة الحقيقية
+function createTree(x, y, angle, length, thickness) {
+    if (length < 8) return;
+
+    let endX = x + Math.cos(angle * Math.PI / 180) * length;
+    let endY = y + Math.sin(angle * Math.PI / 180) * length;
+
+    treePaths.push({ x1: x, y1: y, x2: endX, y2: endY, t: thickness, progress: 0 });
+
+    let subBranches = Math.random() * 2 + 1;
+    for (let i = 0; i < subBranches; i++) {
+        createTree(endX, endY, angle + (Math.random() * 60 - 30), length * 0.75, thickness * 0.7);
+    }
+}
+
+function draw() {
+    ctx.fillStyle = "rgba(0,0,0,0.2)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // رسم النجوم مع تلاشي وتألق
+    stars.forEach(s => {
+        s.alpha += s.delta;
+        if (s.alpha > 1) { s.alpha = 1; s.delta *= -1; }
+        if (s.alpha < 0) { s.alpha = 0; s.delta *= -1; }
+
+        ctx.fillStyle = `rgba(255,255,255,${s.alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    // المرحلة 0: القلب النابض
+    if (stage === 0) {
+        let pulse = Math.sin(frame * 0.1) * 5;
+        drawHeart(canvas.width / 2, heartY, 28 + pulse, "#ff6fae");
+        ctx.fillStyle = "#fff";
+        ctx.font = "22px Arial";
+        ctx.textAlign = "center";
+        ctx.fillText("Tap the heart ❤️", canvas.width / 2, heartY + 100);
+    }
+
+    // المرحلة 1: نزول القلب للأرض
+    if (stage === 1) {
+        heartY += 5;
+        drawHeart(canvas.width / 2, heartY, 28, "#ff6fae");
+        if (heartY > canvas.height - 20) {
+            stage = 2;
+            // تجهيز الشجرة بمجرد وصول القلب
+            createTree(canvas.width / 2, canvas.height, -90, 100, 8);
+        }
+    }
+
+    // المرحلة 2 & 3: نمو الشجرة والأغصان
+    if (stage >= 2) {
+        let allDone = true;
+        treePaths.forEach(p => {
+            if (p.progress < 1) {
+                p.progress += 0.02; // سرعة نمو الغصن
+                allDone = false;
+            }
+            
+            ctx.strokeStyle = "#ff9fcf";
+            ctx.lineWidth = p.t;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(p.x1, p.y1);
+            ctx.lineTo(p.x1 + (p.x2 - p.x1) * p.progress, p.y1 + (p.y2 - p.y1) * p.progress);
+            ctx.stroke();
+
+            // إذا شارف الغصن على الانتهاء، نخرج منه "ثمار" قلوب
+            if (p.progress > 0.9 && Math.random() > 0.98 && leafHearts.length < 200) {
+                leafHearts.push({
+                    x: p.x2,
+                    y: p.y2,
+                    s: Math.random() * 8 + 4,
+                    c: ["#ff6fae", "#ffb3d9", "#ff1493", "#ffc1e3"][Math.floor(Math.random() * 4)],
+                    float: Math.random() * 2
+                });
+            }
+        });
+        
+        if(allDone) stage = 3;
+    }
+
+    // رسم ثمار القلوب
+    leafHearts.forEach(h => {
+        drawHeart(h.x, h.y + Math.sin(frame * 0.05 + h.float) * 2, h.s, h.c);
+    });
+
+    // رسم النص الجانبي
+    if (stage >= 2) {
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 22px 'Segoe UI'";
+        ctx.textAlign = "left";
+        let startX = 40;
+        
+        // تعديل مكان النص للهواتف
+        if(canvas.width < 600) startX = 20;
+
+        for (let i = 0; i < textIndex; i++) {
+            // تأثير ظل للنص ليكون أوضح
+            ctx.shadowColor = "rgba(255, 111, 174, 0.5)";
+            ctx.shadowBlur = 10;
+            ctx.fillText(text[i], startX, 70 + i * 35);
+            ctx.shadowBlur = 0;
+        }
+
+        if (frame % 45 === 0 && textIndex < text.length) {
+            textIndex++;
+        }
+    }
+
+    frame++;
+    requestAnimationFrame(draw);
+}
+
+draw();
+</script>
+
+</body>
+</html>
